@@ -1,6 +1,6 @@
 """ACPs-native connector: PilotDeck local FunASR audio transcription.
 
-A direct ACPs-native rewrite of PilotDeck's ``funasr-local-mcp`` tool
+A direct ACPs-native rewrite of PilotDeck's former local FunASR tool
 (``transcribe_audio``).  The connector uses a **local FunASR SenseVoice
 runtime** in one of two native modes:
 
