@@ -1,0 +1,11 @@
+# TDD red run (tests + manifest present, module not yet implemented)
+# date(UTC): 2026-12-26T07:50:23Z
+# command: PYTHONPATH=src:<acps-refactored>/src python -m pytest -o addopts= -q
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_funasr_connector.py:19: in <module>
+    import acps_connector_funasr as connector_module
+E   ModuleNotFoundError: No module named 'acps_connector_funasr'
+=========================== short test summary info ============================
+ERROR tests/test_funasr_connector.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.05s

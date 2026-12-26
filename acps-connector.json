@@ -1,0 +1,38 @@
+{
+  "schema": "acps-r-connector/v0.2",
+  "api_version": "acps-r-connector-api/v0.2",
+  "connector_id": "pilotdeck.funasr",
+  "version": "0.1.0",
+  "entrypoint": "acps_connector_funasr:CONNECTOR",
+  "provider_aic": "1.2.156.3088.1.1.34C2.478BDF.3GF546.0JU4",
+  "capabilities": [
+    {
+      "id": "pilotdeck.funasr.transcribe_audio",
+      "title": "本地 FunASR 音频转写",
+      "description": "用本地 FunASR SenseVoice runtime（llama.cpp CLI）或已配置的本地 HTTP 转写端点，转写允许目录内的音频文件，返回文本与时间戳分段；不上传云端，不接受 URL。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "audio_path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "description": "当前项目/允许目录内音频文件的绝对或相对路径；不接受 URL"
+          },
+          "language": {
+            "type": "string",
+            "enum": ["auto"],
+            "default": "auto",
+            "description": "本地 SenseVoice runtime 自动检测语言，仅支持 auto"
+          }
+        },
+        "required": ["audio_path"],
+        "additionalProperties": false
+      },
+      "allowed_purposes": ["tool-invocation", "audio-transcription"],
+      "max_data_class": "sensitive_personal",
+      "allow_raw_sensitive": false,
+      "retention_days": 30
+    }
+  ]
+}
