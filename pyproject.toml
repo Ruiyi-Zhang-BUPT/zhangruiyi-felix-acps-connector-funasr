@@ -15,6 +15,9 @@ dependencies = []
 [project.optional-dependencies]
 test = ["pytest>=8"]
 
+[project.scripts]
+acps-connector-funasr-install = "acps_connector_funasr_installer:main"
+
 [project.urls]
 Homepage = "https://github.com/Ruiyi-Zhang-BUPT/zhangruiyi-felix-acps-connector-funasr"
 Repository = "https://github.com/Ruiyi-Zhang-BUPT/zhangruiyi-felix-acps-connector-funasr"
@@ -22,7 +25,7 @@ Changelog = "https://github.com/Ruiyi-Zhang-BUPT/zhangruiyi-felix-acps-connector
 
 [tool.setuptools]
 package-dir = {"" = "src"}
-py-modules = ["acps_connector_funasr"]
+py-modules = ["acps_connector_funasr", "acps_connector_funasr_installer"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

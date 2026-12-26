@@ -34,6 +34,61 @@ export ACPS_CONNECTOR_SPECS=/abs/path/to/zhangruiyi-felix-acps-connector-funasr/
 Entrypoint: `acps_connector_funasr:CONNECTOR`. The shared runtime imports it and
 checks `capabilities()` against the manifest.
 
+## Install the local runtime and models (installer)
+
+The connector repo ships a stdlib-only installer migrated from PilotDeck's
+former `scripts/install-asr.mjs` + `funasr-runtime.mjs` (PilotDeck commit
+10091d0). It downloads the pinned FunASR llama.cpp runtime and both model files
+into `FUNASR_RUNTIME_ROOT`, in the layout the connector auto-discovers.
+
+```sh
+export FUNASR_RUNTIME_ROOT="$HOME/.cache/acps-connector-funasr"
+python scripts/install_funasr.py --dry-run      # plan only; no network, no writes
+python scripts/install_funasr.py                # download + install (idempotent)
+# after `pip install -e .`: acps-connector-funasr-install   (same flags)
+# or: PYTHONPATH=src python -m acps_connector_funasr_installer --dry-run
+```
+
+Pinned sources (unchanged from the original plugin):
+
+| platform / arch | runtime asset (GitHub release `runtime-llamacpp-v0.2.0`) |
+|---|---|
+| darwin-arm64 | `funasr-llamacpp-macos-arm64.tar.gz` |
+| linux-arm64 | `funasr-llamacpp-linux-arm64.tar.gz` |
+| linux-x64 | `funasr-llamacpp-linux-x64.tar.gz` |
+| win32-x64, win32-arm64 | `funasr-llamacpp-windows-x64.zip` (ARM64 uses the x64 runtime, as before) |
+
+* Runtime URL base: `https://github.com/modelscope/FunASR/releases/download/runtime-llamacpp-v0.2.0/<asset>`.
+* Runtime installs under `$FUNASR_RUNTIME_ROOT/runtime/v0.2.0/<platform-arch>/`; macOS x64 is unsupported by the pinned release.
+* Models install to `$FUNASR_RUNTIME_ROOT/models/`:
+  * `sensevoice-small-q8.gguf` from `FunAudioLLM/SenseVoiceSmall-GGUF` (`master`)
+  * `fsmn-vad.gguf` from `FunAudioLLM/fsmn-vad-GGUF` (`master`)
+  * For each model the installer tries **ModelScope first**
+    (`https://www.modelscope.cn/models/<repo>/resolve/master/<file>`) and then
+    **Hugging Face** (`https://huggingface.co/<repo>/resolve/main/<file>`).
+* After install the connector finds the binary and models via `FUNASR_RUNTIME_ROOT`
+  automatically; the installer also prints the equivalent `FUNASR_BIN`,
+  `FUNASR_MODEL` and `FUNASR_VAD` paths.
+
+Behaviour and flags:
+
+* `--dry-run` / `--print-plan` only print the plan: no network access, no files
+  or directories created (verified by tests). `--json` makes the plan/result
+  machine-readable.
+* Re-running is idempotent: an installed runtime (binary found) and non-empty
+  model files are skipped without any download. Existing files are never
+  overwritten: archives are extracted into a staging directory with path
+  traversal checks and missing files are merged into the destination.
+* Downloads stream to a unique `.part` file and are atomically renamed into
+  place; the archive is kept under `$FUNASR_RUNTIME_ROOT/downloads/`.
+* `--root PATH` overrides `FUNASR_RUNTIME_ROOT`; `--platform` / `--arch`
+  override the host (useful for planning another target); `--skip-runtime` /
+  `--skip-models` select one half.
+* Downloads use the Python standard library `urllib` and honour the standard
+  `HTTPS_PROXY` / `HTTP_PROXY` environment variables.
+* Exit codes: `0` ok (or plan printed), `1` download/install error, `2` usage
+  or unsupported platform.
+
 ## Backends and environment
 
 Read on each invocation (never accepted as payload fields). If
@@ -80,13 +135,15 @@ This is the same command contract the original local runtime used.
 ## Tests
 
 ```sh
-PYTHONPATH=src python -m pytest                 # 33 connector tests
+PYTHONPATH=src python -m pytest                 # 52 connector + installer tests
 PYTHONPATH=src:<acps-refactored>/src python -m pytest   # + shared loader contract test
 ```
 
-Fixtures: a fake runtime CLI printing SRT (`tests/conftest.py`) and a loopback
-`http.server` implementing `POST /transcribe`. They are contract tests, not
-real FunASR calls. See `docs/evidence/` and `docs/acceptance/README.md`.
+Fixtures: a fake runtime CLI printing SRT (`tests/conftest.py`), a loopback
+`http.server` implementing `POST /transcribe`, and an in-memory fake downloader
+for the installer (`tests/test_installer.py`, tar/zip/model bytes only, no
+network). They are contract tests, not real FunASR calls. See `docs/evidence/`
+and `docs/acceptance/README.md`.
 
 ## Documentation
 
